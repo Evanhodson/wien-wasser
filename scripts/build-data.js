@@ -35,7 +35,7 @@ const SRC =
 
   fs.mkdirSync("_site", { recursive: true });
   fs.writeFileSync("_site/fountains.json",
-    JSON.stringify({ updated: new Date().toISOString(), count: fountains.length, types, fountains }));
+    JSON.stringify({ updated: new Date().toISOString(), count: fountains.length, schema, types, fountains }));
   fs.writeFileSync("_site/schema.json", JSON.stringify(schema, null, 1));
   console.log("Types:", types);
   console.log("Kept", fountains.length, "of", (gj.features || []).length);
