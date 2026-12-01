@@ -4,301 +4,402 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Wien Wasser</title>
-<meta name="description" content="The 3 closest drinking fountains in Vienna, right now.">
-<meta name="theme-color" content="#0b5cab">
+<meta name="description" content="The closest drinking fountain in Vienna, right now. With a winter mode for the cold months.">
+<meta name="theme-color" content="#16337a">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Wasser">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b5cab'/%3E%3Cpath d='M32 12C32 12 18 29 18 38a14 14 0 0 0 28 0c0-9-14-26-14-26z' fill='white'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2316337a'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='white' stroke-width='3'/%3E%3Cpath d='M32 13C32 13 19 29 19 38a13 13 0 0 0 26 0c0-9-13-25-13-25z' fill='white'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 <style>
-  :root{
-    --bg:#f3f6fa; --card:#ffffff; --ink:#0f1b2b; --muted:#5b6b80; --line:#e2e8f0;
-    --c1:#0b5cab; --c2:#0e9384; --c3:#7a5af8; --you:#ef4444; --accent:#0b5cab;
-  }
-  @media (prefers-color-scheme: dark){
-    :root{ --bg:#0b1220; --card:#121b2d; --ink:#e8eef7; --muted:#93a3b8; --line:#1f2b40;
-      --c1:#3b8eea; --c2:#2bb3a2; --c3:#9b85ff; --accent:#3b8eea; }
-  }
-  *{box-sizing:border-box}
-  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
-    font:16px/1.35 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",Roboto,sans-serif;
-    -webkit-tap-highlight-color:transparent}
-  .app{max-width:560px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;
-    padding:calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 16px)}
-  header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
-  h1{font-size:20px;margin:0;letter-spacing:-.01em;display:flex;align-items:center;gap:8px}
-  h1 svg{width:22px;height:22px}
-  .status{font-size:13px;color:var(--muted);text-align:right}
-  .status .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#9ca3af;margin-right:6px;vertical-align:1px}
-  .status.live .dot{background:#22c55e;box-shadow:0 0 0 0 rgba(34,197,94,.6);animation:pulse 2s infinite}
-  @keyframes pulse{70%{box-shadow:0 0 0 8px rgba(34,197,94,0)}100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}}
+/* VOICE everyday, urgent: thirsty person on a phone
+   IDEA Vienna's blue enamel street-name signs: every fountain is a sign pointing you there
+   PICTURE the nearest fountain as a big enamel sign with a live compass arrow, map beneath
+   COLOUR enamel blue #16337a, white, Wien red #e3000f for you; icy #eaf3fb ground in winter
+   TYPE Barlow Condensed (sign lettering) + Inter
+   LAYOUT phone: sign, map, other signs stacked. laptop: sign + list left, map right, full height */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f4f6fb,#0a1124);--ground:light-dark(#ffffff,#111a33);--ink:light-dark(#0c1630,#e9eefb);
+  --muted:light-dark(#56627d,#9aa8c7);--line:light-dark(#dfe4ef,#22305a);
+  --enamel:light-dark(#16337a,#1d3f95);--enamel2:light-dark(#0f2660,#132c6e);--red:#e3000f;--arrow:light-dark(#16337a,#8fb0ff);
+  --ok:light-dark(#0b7a43,#3fd18a);--warn:light-dark(#9a5b00,#ffb547);--off:light-dark(#8a93a8,#5f6b88)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+body.winter{--bg:light-dark(#e8f1fa,#081022)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 Inter,-apple-system,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;transition:background .4s}
+button{font:inherit;color:inherit}
+.app{min-height:100%;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;
+  padding:calc(env(safe-area-inset-top,0px) + 12px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 18px) max(16px,env(safe-area-inset-left,0px));max-width:1240px;margin:0 auto}
+header{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:8px;font:700 26px/1 "Barlow Condensed",sans-serif;letter-spacing:.01em;margin:0;margin-right:auto}
+.logo svg{width:28px;height:28px}
+.status{font-size:13px;color:var(--muted);white-space:nowrap}
+.status i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--off);margin-right:6px;vertical-align:1px}
+.status.live i{background:#22c55e;animation:pulse 2s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(34,197,94,.55)}70%,100%{box-shadow:0 0 0 8px rgba(34,197,94,0)}}
+.seg{display:inline-flex;background:var(--ground);border:1px solid var(--line);border-radius:999px;padding:3px}
+.seg button{border:0;background:none;padding:8px 14px;border-radius:999px;font-weight:600;font-size:14px;cursor:pointer;display:flex;align-items:center;gap:6px;min-height:36px}
+.seg button[aria-pressed=true]{background:var(--enamel);color:#fff}
+.seg svg{width:15px;height:15px}
 
-  #map{height:40vh;min-height:240px;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:var(--card)}
-  .list{display:flex;flex-direction:column;gap:10px;margin-top:12px}
-  .card{display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:12px;
-    background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 12px 12px 12px;cursor:pointer}
-  .card.sel{outline:2px solid var(--accent);outline-offset:-1px}
-  .badge{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:18px}
-  .b1{background:var(--c1)} .b2{background:var(--c2)} .b3{background:var(--c3)}
-  .dist{font-size:22px;font-weight:700;letter-spacing:-.02em}
-  .sub{font-size:13px;color:var(--muted)}
-  .right{display:flex;align-items:center;gap:10px}
-  .arrow{width:40px;height:40px;transition:transform .25s ease-out}
-  .go{display:inline-flex;align-items:center;justify-content:center;height:40px;padding:0 14px;border-radius:12px;
-    background:var(--accent);color:#fff;text-decoration:none;font-weight:600;font-size:14px}
-  .tools{display:flex;gap:8px;margin-top:12px}
-  .btn{flex:1;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);
-    font:600 14px/1 inherit;font-family:inherit;cursor:pointer}
-  .btn.on{background:var(--accent);color:#fff;border-color:var(--accent)}
-  .note{font-size:12px;color:var(--muted);margin-top:14px;line-height:1.45}
-  .note a{color:inherit}
+/* the enamel sign */
+.sign{position:relative;background:linear-gradient(160deg,var(--enamel),var(--enamel2));color:#fff;border-radius:14px;padding:16px 18px;
+  box-shadow:inset 0 0 0 4px var(--enamel),inset 0 0 0 6px rgba(255,255,255,.95),0 1px 0 rgba(0,0,0,.08),0 6px 18px -8px rgba(10,25,70,.5)}
+.sign:after{content:"";position:absolute;inset:0;border-radius:14px;background:linear-gradient(120deg,rgba(255,255,255,.16),rgba(255,255,255,0) 40%);pointer-events:none}
+.hero{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center;padding:18px 20px}
+.dial{width:112px;height:112px;position:relative}
+.dial svg{width:100%;height:100%;display:block}
+.needle{transition:transform .3s ease-out;transform-origin:50px 50px}
+.hk{font:600 13px/1.2 Inter,sans-serif;opacity:.85;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.hd{font:700 clamp(54px,14vw,76px)/.9 "Barlow Condensed",sans-serif;letter-spacing:-.01em;margin:4px 0 2px;white-space:nowrap}
+.hd small{font-size:.45em;font-weight:600;margin-left:4px}
+.hs{font:500 17px/1.25 "Barlow Condensed",sans-serif;letter-spacing:.02em;opacity:.95}
+.hero .acts{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
+.go{flex:1 1 140px;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:10px;background:#fff;color:var(--enamel2);
+  text-decoration:none;font:700 19px/1 "Barlow Condensed",sans-serif;letter-spacing:.03em;position:relative;z-index:1}
+.go svg{width:18px;height:18px}
+.rep{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:48px;padding:0 14px;border-radius:10px;border:1.5px solid rgba(255,255,255,.6);
+  background:transparent;color:#fff;font-weight:600;font-size:14px;cursor:pointer;position:relative;z-index:1}
+.rep[aria-pressed=true]{background:#fff;color:var(--enamel2);border-color:#fff}
+.chip{display:inline-flex;align-items:center;gap:4px;font:600 12px/1 Inter,sans-serif;padding:5px 8px;border-radius:999px;white-space:nowrap}
+.c-best{background:#dff7e9;color:#075c33}.c-maybe{background:#fff1d6;color:#7a4700}.c-off{background:#e6e9f0;color:#4a5470}.c-ok{background:#22c55e;color:#fff}
 
-  .start{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;
-    padding:24px;text-align:center;z-index:2000}
-  .start .drop{width:84px;height:84px;margin-bottom:18px}
-  .start h2{font-size:28px;margin:0 0 8px;letter-spacing:-.02em}
-  .start p{color:var(--muted);margin:0 0 24px;max-width:320px}
-  .big{height:56px;padding:0 28px;border-radius:16px;border:0;background:var(--accent);color:#fff;font:700 17px/1 inherit;font-family:inherit;cursor:pointer}
-  .err{color:#dc2626;margin-top:16px;max-width:340px;font-size:14px}
-  .hidden{display:none!important}
-  .skeleton{height:68px;border-radius:16px;background:var(--card);border:1px solid var(--line);opacity:.6}
+#map{height:38vh;min-height:230px;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:var(--ground);z-index:0}
+.list{display:flex;flex-direction:column;gap:8px}
+.row{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--ground);border:1px solid var(--line);border-radius:12px;padding:10px 10px 10px 12px;cursor:pointer;text-align:left;width:100%}
+.row.sel{outline:2px solid var(--enamel);outline-offset:-1px}
+.num{width:38px;height:38px;border-radius:9px;display:grid;place-items:center;background:var(--enamel);color:#fff;font:700 20px/1 "Barlow Condensed",sans-serif;box-shadow:inset 0 0 0 2px var(--enamel),inset 0 0 0 3.5px #fff}
+.rd{font:700 24px/1 "Barlow Condensed",sans-serif;white-space:nowrap}
+.rs{font-size:13px;color:var(--muted);margin-top:3px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.rr{display:flex;align-items:center;gap:6px}
+.arrow{width:34px;height:34px;transition:transform .3s ease-out}
+.mini{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--bg);display:grid;place-items:center;cursor:pointer;text-decoration:none;color:var(--enamel)}
+:root[data-theme=dark] .mini{color:#9db6ff}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .mini{color:#9db6ff}}
+.mini svg{width:18px;height:18px}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+.btn{flex:1 1 140px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--ground);font-weight:600;font-size:14px;cursor:pointer}
+.btn.on{background:var(--enamel);color:#fff;border-color:var(--enamel)}
+.winterbox{background:var(--ground);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:13.5px;color:var(--muted)}
+.winterbox b{color:var(--ink)}
+.winterbox p{margin:0 0 6px}.winterbox p:last-child{margin:0}
+.note{font-size:12.5px;color:var(--muted)}
+.note a,.winterbox a{color:inherit}
+.linkbtn{border:0;background:none;padding:0;text-decoration:underline;cursor:pointer;color:inherit;font-size:inherit}
+.skel{height:64px;border-radius:12px;background:var(--ground);border:1px solid var(--line);opacity:.6}
+.hidden{display:none!important}
 
-  .pin{width:30px;height:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:grid;place-items:center;
-    border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35)}
-  .pin span{transform:rotate(45deg);color:#fff;font:700 14px/1 -apple-system,sans-serif}
-  .you{width:18px;height:18px;border-radius:50%;background:var(--you);border:3px solid #fff;box-shadow:0 0 0 6px rgba(239,68,68,.25)}
+.start{position:fixed;inset:0;z-index:2000;background:linear-gradient(170deg,var(--enamel),#0a1a45);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:24px max(24px,env(safe-area-inset-left,0px));text-align:center}
+.start .sign{background:transparent;box-shadow:inset 0 0 0 3px rgba(255,255,255,.95);padding:22px 30px;margin-bottom:26px}
+.start h2{font:700 56px/.95 "Barlow Condensed",sans-serif;margin:0;letter-spacing:.01em}
+.start .sub{font:500 18px/1.2 "Barlow Condensed",sans-serif;letter-spacing:.08em;opacity:.85;margin-top:6px}
+.start p{max-width:320px;margin:0 0 22px;opacity:.9}
+.big{min-height:56px;padding:0 30px;border-radius:12px;border:0;background:#fff;color:var(--enamel2);font:700 21px/1 "Barlow Condensed",sans-serif;letter-spacing:.04em;cursor:pointer}
+.start .alt{margin-top:14px;color:#fff;opacity:.85}
+.err{margin-top:16px;max-width:340px;font-size:14px;background:rgba(227,0,15,.18);border:1px solid rgba(255,120,120,.5);padding:10px 12px;border-radius:10px}
+.drops{position:absolute;inset:0;overflow:hidden;pointer-events:none;opacity:.25}
+
+.pin{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:var(--enamel);color:#fff;font:700 17px/1 "Barlow Condensed",sans-serif;
+  box-shadow:inset 0 0 0 2px var(--enamel),inset 0 0 0 3.5px #fff,0 3px 8px rgba(0,0,0,.35)}
+.pin.first{width:38px;height:38px;font-size:21px}
+.pin.dim{background:#6b7590;box-shadow:inset 0 0 0 2px #6b7590,inset 0 0 0 3.5px #fff,0 3px 8px rgba(0,0,0,.3)}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--enamel);opacity:.45;border:1px solid #fff}
+.you{width:18px;height:18px;border-radius:50%;background:var(--red);border:3px solid #fff;box-shadow:0 0 0 6px rgba(227,0,15,.22)}
+.leaflet-container{font-family:Inter,sans-serif}
+
+@media(min-width:900px){
+  html,body{height:100%}
+  .app{height:100%;grid-template-columns:minmax(360px,440px) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);column-gap:20px}
+  header{grid-column:1/-1}
+  .side{overflow:auto;display:flex;flex-direction:column;gap:12px;padding-bottom:4px}
+  #map{height:100%;min-height:0;grid-column:2;grid-row:2}
+}
+@media(max-width:899px){.side{display:contents}#map{order:2}.list{order:3}.tools{order:4}.winterbox{order:5}.note{order:6}.hero{order:1}}
+@media(max-width:400px){.dial{width:92px;height:92px}.hero{gap:12px;padding:16px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
 <div class="start" id="start">
-  <svg class="drop" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 6C32 6 12 30 12 42a20 20 0 0 0 40 0C52 30 32 6 32 6z" fill="var(--accent)"/><path d="M24 42a8 8 0 0 0 8 8" stroke="#fff" stroke-width="4" stroke-linecap="round" fill="none" opacity=".8"/></svg>
-  <h2>Wien Wasser</h2>
-  <p>Your 3 closest drinking fountains in Vienna. Nothing else on the map.</p>
+  <div class="sign"><h2>Wien Wasser</h2><div class="sub">TRINKBRUNNEN · WIEN</div></div>
+  <p>The closest drinking fountain to you, right now. Winter mode shows the ones most likely still running.</p>
   <button class="big" id="go">Find water near me</button>
+  <button class="linkbtn alt" id="manual">or pick my spot on the map</button>
   <div class="err hidden" id="err"></div>
 </div>
 
 <div class="app">
   <header>
-    <h1><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 6C32 6 12 30 12 42a20 20 0 0 0 40 0C52 30 32 6 32 6z" fill="var(--accent)"/></svg>Wien Wasser</h1>
-    <div class="status" id="status"><span class="dot"></span>Locating…</div>
+    <h1 class="logo"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="12" fill="var(--enamel)"/><rect x="4" y="4" width="56" height="56" rx="9" fill="none" stroke="#fff" stroke-width="3"/><path d="M32 13C32 13 19 29 19 38a13 13 0 0 0 26 0c0-9-13-25-13-25z" fill="#fff"/></svg>Wien Wasser</h1>
+    <div class="seg" role="group" aria-label="Season">
+      <button id="sWinter" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v20M4.9 6.5l14.2 11M4.9 17.5l14.2-11M9 3.5l3 2.5 3-2.5M9 20.5l3-2.5 3 2.5"/></svg>Winter</button>
+      <button id="sAll" aria-pressed="true">All</button>
+    </div>
+    <div class="status" id="status"><i></i>Locating…</div>
   </header>
+
+  <div class="side">
+    <div class="sign hero" id="hero">
+      <div class="dial"><svg viewBox="0 0 100 100" aria-hidden="true">
+        <circle cx="50" cy="50" r="46" fill="rgba(255,255,255,.08)" stroke="rgba(255,255,255,.55)" stroke-width="1.5"/>
+        <g stroke="rgba(255,255,255,.6)" stroke-width="1.5" id="ticks"></g>
+        <text x="50" y="15" text-anchor="middle" fill="#fff" font-family="Barlow Condensed" font-weight="700" font-size="11" id="nlabel">N</text>
+        <g class="needle" id="needle"><path d="M50 18 L62 60 L50 52 L38 60 Z" fill="#fff"/><circle cx="50" cy="50" r="3" fill="var(--enamel)"/></g>
+      </svg></div>
+      <div>
+        <div class="hk" id="hk">Nearest fountain</div>
+        <div class="hd" id="hd">–</div>
+        <div class="hs" id="hs">Finding you…</div>
+      </div>
+      <div class="acts" id="hacts"></div>
+    </div>
+    <div class="list" id="list"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
+    <div class="tools">
+      <button class="btn" id="compass">Point arrows with phone</button>
+      <button class="btn" id="recenter">Re-center</button>
+    </div>
+    <div class="winterbox" id="wbox"></div>
+    <div class="note">
+      Arrows point to each fountain (top = north unless compass mode is on). Tap <b>Works</b> or <b>Dry</b> after a visit and the list remembers it on this phone for 30 days.
+      <span id="hiddenNote"></span>
+      Data: <a href="https://www.data.gv.at/katalog/de/dataset/stadt-wien_trinkbrunnenstandortewien" target="_blank" rel="noopener">Stadt Wien Open Data</a> (CC BY 4.0), refreshed daily<span id="upd"></span>.
+    </div>
+  </div>
   <div id="map"></div>
-  <div class="list" id="list">
-    <div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>
-  </div>
-  <div class="tools">
-    <button class="btn" id="compass">Point arrows with phone</button>
-    <button class="btn" id="recenter">Re-center</button>
-  </div>
-  <div class="note" id="note">
-    Arrows point toward each fountain (top of screen = north, unless compass mode is on). Tap a card to see it on the map, tap <b>Go</b> for walking directions.
-    Most Viennese fountains are switched off roughly November–March.
-    Data: <a href="https://www.data.gv.at/katalog/de/dataset/stadt-wien_trinkbrunnenstandortewien" target="_blank" rel="noopener">Stadt Wien – data.wien.gv.at</a> (CC BY 4.0).
-  </div>
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>
-(() => {
-  const TYPE_EN = {
-    "Trinkbrunnen": "Drinking fountain",
-    "Trinkbrunnen mit Tränke": "Drinking fountain + dog bowl",
-    "Trinkhydrant": "Drinking hydrant",
-    "Trinkhydrant mit Tränke": "Drinking hydrant + dog bowl",
-    "Auslaufbrunnen": "Running-water tap",
-    "Auslaufbrunnen mit Tränke": "Running-water tap + dog bowl",
-    "Mobiler Trinkbrunnen mit Sprühnebelfunktion": "Mobile fountain (summer only)",
-    "ESC-Brunnen": "Drinking fountain",
-  };
-  const COLORS = () => {
-    const s = getComputedStyle(document.documentElement);
-    return [s.getPropertyValue("--c1").trim(), s.getPropertyValue("--c2").trim(), s.getPropertyValue("--c3").trim()];
-  };
-  const $ = id => document.getElementById(id);
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
-  let fountains = null, me = null, top3 = [], heading = null, compassOn = false;
-  let map, youMarker, accCircle, pins = [], lastIds = "", selected = -1, watchId = null;
+// ---------- fountain types & winter odds ----------
+// Vienna shuts its ~1,800 fountains down from late October (outskirts first, 1st district last).
+// Lever-operated metal ones on fire hydrants (Trinkhydrant) sit on frost-proof, self-draining hydrants,
+// so they are the best bet; plain lever fountains are a maybe; running taps and mobile ones are off.
+const TYPES = {
+  "Trinkhydrant":              {en:"Drinking hydrant", w:"best"},
+  "Trinkhydrant mit Tränke":   {en:"Drinking hydrant + dog bowl", w:"best"},
+  "Trinkbrunnen":              {en:"Lever fountain", w:"maybe"},
+  "Trinkbrunnen mit Tränke":   {en:"Lever fountain + dog bowl", w:"maybe"},
+  "Auslaufbrunnen":            {en:"Running tap", w:"off"},
+  "Auslaufbrunnen mit Tränke": {en:"Running tap + dog bowl", w:"off"},
+  "Mobiler Trinkbrunnen mit Sprühnebelfunktion": {en:"Brunnhilde (mobile)", w:"off"},
+  "ESC-Brunnen":               {en:"Drinking fountain", w:"off"},
+};
+const T = t => TYPES[t] || {en: "Drinking fountain", w: "maybe"};
+const CHIP = {best:'<span class="chip c-best">Best winter bet</span>', maybe:'<span class="chip c-maybe">Maybe on</span>', off:'<span class="chip c-off">Usually off now</span>'};
+const WEIGHT = {best:1, maybe:1.6, off:99};
 
-  // ---------- geometry ----------
-  const R = 6371000, rad = d => d * Math.PI / 180, deg = r => r * 180 / Math.PI;
-  function dist(a, b) {
-    const dLat = rad(b.lat - a.lat), dLon = rad(b.lon - a.lon);
-    const h = Math.sin(dLat/2)**2 + Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLon/2)**2;
-    return 2 * R * Math.asin(Math.sqrt(h));
-  }
-  function bearing(a, b) {
-    const y = Math.sin(rad(b.lon - a.lon)) * Math.cos(rad(b.lat));
-    const x = Math.cos(rad(a.lat))*Math.sin(rad(b.lat)) - Math.sin(rad(a.lat))*Math.cos(rad(b.lat))*Math.cos(rad(b.lon - a.lon));
-    return (deg(Math.atan2(y, x)) + 360) % 360;
-  }
-  const compassWord = b => ["N","NE","E","SE","S","SW","W","NW"][Math.round(b / 45) % 8];
-  const fmtDist = m => m < 1000 ? Math.round(m / 5) * 5 + " m" : (m / 1000).toFixed(m < 10000 ? 1 : 0) + " km";
-  const walkMin = m => Math.max(1, Math.round((m * 1.25) / 80)); // ~80 m/min, ×1.25 for street detours
+// ---------- state ----------
+let fountains = null, me = null, list = [], heading = null, compassOn = false, manual = false;
+let map, youMarker, accCircle, pins = [], dots = null, lastIds = "", selected = 0, watchId = null;
+const m = new Date().getMonth();
+let winter = [10, 11, 0, 1, 2].includes(m);
+try { const s = localStorage.getItem("ww-season"); if (s) winter = s === "winter"; } catch {}
+let reports = {};
+try { reports = JSON.parse(localStorage.getItem("ww-reports") || "{}"); } catch {}
+const DAY = 864e5;
+const rep = id => { const r = reports[id]; return r && Date.now() - r.t < 30 * DAY ? r.s : null; };
+const saveReports = () => { try { localStorage.setItem("ww-reports", JSON.stringify(reports)); } catch {} };
 
-  // ---------- data ----------
-  const dataPromise = fetch("fountains.json", { cache: "no-cache" }).then(r => {
-    if (!r.ok) throw new Error("data " + r.status);
-    return r.json();
-  }).then(d => { fountains = d.fountains; return fountains; });
+// ---------- geometry ----------
+const R = 6371000, rad = d => d * Math.PI / 180, deg = r => r * 180 / Math.PI;
+const dist = (a, b) => { const dLa = rad(b.lat - a.lat), dLo = rad(b.lon - a.lon);
+  const h = Math.sin(dLa/2)**2 + Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLo/2)**2; return 2*R*Math.asin(Math.sqrt(h)); };
+const bearing = (a, b) => { const y = Math.sin(rad(b.lon-a.lon))*Math.cos(rad(b.lat));
+  const x = Math.cos(rad(a.lat))*Math.sin(rad(b.lat)) - Math.sin(rad(a.lat))*Math.cos(rad(b.lat))*Math.cos(rad(b.lon-a.lon)); return (deg(Math.atan2(y,x))+360)%360; };
+const word = b => ["north","north-east","east","south-east","south","south-west","west","north-west"][Math.round(b/45)%8];
+const short = b => ["N","NE","E","SE","S","SW","W","NW"][Math.round(b/45)%8];
+const fmt = m => m < 1000 ? [Math.round(m/5)*5, "m"] : [(m/1000).toFixed(m < 10000 ? 1 : 0), "km"];
+const walk = m => Math.max(1, Math.round(m*1.25/80));
+const inner = f => f.lat > 48.200 && f.lat < 48.2185 && f.lon > 16.358 && f.lon < 16.385; // rough 1st district box
 
-  // ---------- map ----------
-  function initMap() {
-    if (map) return;
-    map = L.map("map", { zoomControl: false, attributionControl: true }).setView([48.2082, 16.3738], 13);
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 19, attribution: "© OpenStreetMap"
-    }).addTo(map);
-  }
-  function pinIcon(n, color) {
-    return L.divIcon({ className: "", iconSize: [30, 30], iconAnchor: [15, 30],
-      html: `<div class="pin" style="background:${color}"><span>${n}</span></div>` });
-  }
-  function drawMap(fit) {
-    initMap();
-    const ll = [me.lat, me.lon];
-    if (!youMarker) {
-      youMarker = L.marker(ll, { icon: L.divIcon({ className: "", iconSize: [18, 18], iconAnchor: [9, 9], html: '<div class="you"></div>' }), zIndexOffset: 1000 }).addTo(map);
-      accCircle = L.circle(ll, { radius: me.acc, color: "#ef4444", weight: 1, opacity: .4, fillOpacity: .06 }).addTo(map);
-    } else { youMarker.setLatLng(ll); accCircle.setLatLng(ll).setRadius(me.acc); }
+// ---------- data ----------
+const dataP = fetch("fountains.json", {cache: "no-cache"}).then(r => { if (!r.ok) throw 0; return r.json(); })
+  .then(d => { fountains = d.fountains; if (d.updated) $("upd").textContent = " (last " + new Date(d.updated).toLocaleDateString("en-GB",{day:"numeric",month:"short"}) + ")"; return fountains; });
 
-    pins.forEach(p => map.removeLayer(p));
-    const cols = COLORS();
-    pins = top3.map((f, i) => L.marker([f.lat, f.lon], { icon: pinIcon(i + 1, cols[i]) })
-      .addTo(map).on("click", () => select(i)));
-    if (fit) fitAll();
-  }
-  function fitAll() {
-    if (!me || !top3.length) return;
-    const b = L.latLngBounds([[me.lat, me.lon], ...top3.map(f => [f.lat, f.lon])]);
-    map.fitBounds(b, { padding: [36, 36], maxZoom: 18 });
-  }
+// ---------- map ----------
+const dark = () => matchMedia("(prefers-color-scheme: dark)").matches;
+function initMap() {
+  if (map) return;
+  map = L.map("map", {zoomControl: false}).setView([48.2082, 16.3738], 14);
+  L.tileLayer(`https://{s}.basemaps.cartocdn.com/${dark() ? "dark_all" : "rastertiles/voyager"}/{z}/{x}/{y}{r}.png`,
+    {maxZoom: 20, subdomains: "abcd", attribution: '© <a href="https://www.openstreetmap.org/copyright">OSM</a> © CARTO'}).addTo(map);
+  map.on("click", e => { if (manual) setMe(e.latlng.lat, e.latlng.lng, 0); });
+}
+function drawDots() {
+  if (!map || !fountains) return;
+  if (dots) map.removeLayer(dots);
+  const icon = L.divIcon({className: "", iconSize: [6, 6], html: '<div class="dot"></div>'});
+  dots = L.layerGroup(eligible().map(f => L.marker([f.lat, f.lon], {icon, interactive: false, keyboard: false})));
+  const sync = () => map.getZoom() >= 15 ? dots.addTo(map) : map.removeLayer(dots);
+  map.off("zoomend"); map.on("zoomend", sync); sync();
+}
+function drawMap(fit) {
+  initMap();
+  const ll = [me.lat, me.lon];
+  if (!youMarker) {
+    youMarker = L.marker(ll, {icon: L.divIcon({className: "", iconSize: [18, 18], html: '<div class="you"></div>'}), zIndexOffset: 1000}).addTo(map);
+    accCircle = L.circle(ll, {radius: me.acc, color: "#e3000f", weight: 1, opacity: .4, fillOpacity: .06}).addTo(map);
+  } else { youMarker.setLatLng(ll); accCircle.setLatLng(ll).setRadius(me.acc); }
+  pins.forEach(p => map.removeLayer(p));
+  pins = list.map((f, i) => L.marker([f.lat, f.lon], {zIndexOffset: 500 - i, icon: L.divIcon({className: "", iconSize: i ? [30, 30] : [38, 38],
+    html: `<div class="pin ${i ? "" : "first"} ${winter && f.w === "maybe" ? "dim" : ""}">${i + 1}</div>`})}).addTo(map).on("click", () => select(i)));
+  if (fit) fitTo(-1);
+}
+function fitTo(i) {
+  if (!me || !list.length) return;
+  const pts = [[me.lat, me.lon], ...(i >= 0 ? [list[i]] : list.slice(0, 3)).map(f => [f.lat, f.lon])];
+  map.fitBounds(L.latLngBounds(pts), {padding: [44, 44], maxZoom: 18});
+}
 
-  // ---------- list ----------
-  function render() {
-    const cols = COLORS();
-    $("list").innerHTML = top3.map((f, i) => {
-      const label = TYPE_EN[f.type] || f.type || "Drinking fountain";
-      const url = `https://www.google.com/maps/dir/?api=1&destination=${f.lat},${f.lon}&travelmode=walking`;
-      return `<div class="card ${i === selected ? "sel" : ""}" data-i="${i}">
-        <div class="badge b${i+1}">${i+1}</div>
-        <div>
-          <div class="dist">${fmtDist(f.d)}</div>
-          <div class="sub">~${walkMin(f.d)} min walk · ${compassWord(f.b)} · ${label}</div>
-        </div>
-        <div class="right">
-          <svg class="arrow" data-b="${f.b}" viewBox="0 0 40 40" aria-label="direction ${compassWord(f.b)}">
-            <circle cx="20" cy="20" r="18" fill="none" stroke="${cols[i]}" stroke-opacity=".25" stroke-width="2"/>
-            <path d="M20 6 L28 28 L20 23 L12 28 Z" fill="${cols[i]}"/>
-          </svg>
-          <a class="go" href="${url}" target="_blank" rel="noopener">Go</a>
-        </div>
-      </div>`;
-    }).join("");
-    $("list").querySelectorAll(".card").forEach(el => el.addEventListener("click", e => {
-      if (e.target.closest(".go")) return;
-      select(+el.dataset.i);
-    }));
-    rotateArrows();
+// ---------- ranking ----------
+const eligible = () => fountains.filter(f => rep(f.id) !== "dry" && (!winter || T(f.type).w !== "off"));
+function update() {
+  if (!fountains || !me) return;
+  const out = [];
+  for (const f of eligible()) {
+    const d = dist(me, f), t = T(f.type), r = rep(f.id);
+    let w = winter ? WEIGHT[t.w] * (inner(f) ? .85 : 1) : 1;
+    if (r === "ok") w *= .5;
+    out.push({...f, d, w: t.w, en: t.en, r, score: d * w});
   }
-  function rotateArrows() {
-    document.querySelectorAll(".arrow").forEach(a => {
-      const b = +a.dataset.b;
-      const r = compassOn && heading != null ? b - heading : b;
-      a.style.transform = `rotate(${r}deg)`;
-    });
-  }
-  function select(i) {
-    selected = i;
-    document.querySelectorAll(".card").forEach((c, j) => c.classList.toggle("sel", j === i));
-    const f = top3[i];
-    const b = L.latLngBounds([[me.lat, me.lon], [f.lat, f.lon]]);
-    map.fitBounds(b, { padding: [50, 50], maxZoom: 18 });
-  }
+  out.sort((a, b) => a.score - b.score);
+  list = out.slice(0, winter ? 5 : 4).map(f => ({...f, b: bearing(me, f)}));
+  const ids = list.map(f => f.id).join();
+  const changed = ids !== lastIds; lastIds = ids;
+  if (changed) selected = 0;
+  drawMap(changed); render();
+}
 
-  function update() {
-    if (!fountains || !me) return;
-    const scored = [];
-    for (const f of fountains) scored.push({ ...f, d: dist(me, f) });
-    scored.sort((a, b) => a.d - b.d);
-    top3 = scored.slice(0, 3).map(f => ({ ...f, b: bearing(me, f) }));
-    const ids = top3.map(f => f.id).join(",");
-    const changed = ids !== lastIds;
-    if (changed) selected = -1;
-    lastIds = ids;
-    drawMap(changed);
-    render();
-  }
+// ---------- render ----------
+const ICON_GO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+const gmaps = f => `https://www.google.com/maps/dir/?api=1&destination=${f.lat},${f.lon}&travelmode=walking`;
+function render() {
+  const f = list[selected] || list[0];
+  if (!f) { $("hd").textContent = "–"; $("hs").textContent = "No fountains found nearby."; $("list").innerHTML = ""; return; }
+  const [v, u] = fmt(f.d);
+  $("hk").innerHTML = (selected ? `Fountain ${selected + 1}` : (winter ? "Best bet" : "Nearest")) + " · " + esc(f.en) + " " +
+    (f.r === "ok" ? '<span class="chip c-ok">You saw it working</span>' : winter ? CHIP[f.w] : "");
+  $("hd").innerHTML = `${v}<small>${u}</small>`;
+  $("hs").textContent = `${walk(f.d)} min walk, head ${word(f.b)}`;
+  $("hacts").innerHTML = `<a class="go" href="${gmaps(f)}" target="_blank" rel="noopener">Walk there ${ICON_GO}</a>
+    <button class="rep" data-r="ok" aria-pressed="${f.r === "ok"}">Works</button><button class="rep" data-r="dry">Dry</button>`;
+  $("hacts").querySelectorAll(".rep").forEach(b => b.onclick = () => report(f, b.dataset.r));
+  $("list").innerHTML = list.map((g, i) => {
+    const [gv, gu] = fmt(g.d);
+    return `<button class="row ${i === selected ? "sel" : ""}" data-i="${i}">
+      <span class="num">${i + 1}</span>
+      <span><span class="rd">${gv} ${gu}</span><span class="rs">${walk(g.d)} min · ${short(g.b)} · ${esc(g.en)} ${g.r === "ok" ? '<span class="chip c-ok">Works</span>' : winter ? CHIP[g.w] : ""}</span></span>
+      <span class="rr"><svg class="arrow" data-b="${g.b}" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="none" stroke="currentColor" stroke-opacity=".2" stroke-width="2"/><path d="M20 6 L28 28 L20 23 L12 28 Z" fill="var(--arrow)"/></svg>
+      <a class="mini" href="${gmaps(g)}" target="_blank" rel="noopener" aria-label="Walking directions">${ICON_GO}</a></span>
+    </button>`;
+  }).join("");
+  $("list").querySelectorAll(".row").forEach(el => el.onclick = e => { if (!e.target.closest("a")) select(+el.dataset.i); });
+  const nd = Object.keys(reports).filter(id => rep(id) === "dry").length;
+  $("hiddenNote").innerHTML = nd ? `${nd} marked dry ${nd > 1 ? "are" : "is"} hidden. <button class="linkbtn" id="clr">Show again</button>.` : "";
+  if (nd) $("clr").onclick = () => { for (const k in reports) if (reports[k].s === "dry") delete reports[k]; saveReports(); update(); };
+  rotate();
+}
+function rotate() {
+  const h = compassOn && heading != null ? heading : 0;
+  document.querySelectorAll(".arrow").forEach(a => a.style.transform = `rotate(${+a.dataset.b - h}deg)`);
+  const f = list[selected];
+  if (f) $("needle").style.transform = `rotate(${f.b - h}deg)`;
+  $("ticks").style.transform = $("nlabel").style.transform = `rotate(${-h}deg)`;
+  $("ticks").style.transformOrigin = $("nlabel").style.transformOrigin = "50px 50px";
+}
+function select(i) {
+  selected = i; render(); drawMap(false); fitTo(i);
+  if (innerWidth < 900) $("hero").scrollIntoView({behavior: "smooth", block: "nearest"});
+}
+function report(f, s) {
+  if (s === "ok" && rep(f.id) === "ok") delete reports[f.id]; else reports[f.id] = {s, t: Date.now()};
+  saveReports(); if (s === "dry") selected = 0; update();
+}
 
-  // ---------- location ----------
-  function setStatus(txt, live) {
-    $("status").innerHTML = `<span class="dot"></span>${txt}`;
-    $("status").classList.toggle("live", !!live);
-  }
-  function start() {
-    $("err").classList.add("hidden");
-    if (!("geolocation" in navigator)) return fail("This browser can't share your location.");
-    $("go").textContent = "Getting your location…";
-    watchId = navigator.geolocation.watchPosition(pos => {
-      me = { lat: pos.coords.latitude, lon: pos.coords.longitude, acc: pos.coords.accuracy };
-      $("start").classList.add("hidden");
-      initMap();
-      setStatus(`Live · ±${Math.round(me.acc)} m`, true);
-      if (!fountains) {
-        $("list").innerHTML = '<div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>';
-        dataPromise.then(update).catch(() => {
-          $("list").innerHTML = '<div class="card"><div></div><div>Couldn\'t load the city\'s fountain data. Check your connection and reload.</div><div></div></div>';
-        });
-      } else update();
-    }, err => {
-      if (err.code === 1) fail("Location is blocked. Allow location for this site in your browser settings, then tap again.");
-      else if (!me) fail("Couldn't get your location. Make sure GPS is on and try again.");
-      else setStatus("GPS signal lost", false);
-    }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
-  }
-  function fail(msg) {
-    $("start").classList.remove("hidden");
-    $("go").textContent = "Try again";
-    $("err").textContent = msg;
-    $("err").classList.remove("hidden");
-    if (watchId != null) { navigator.geolocation.clearWatch(watchId); watchId = null; }
-  }
-  $("go").addEventListener("click", start);
+// ---------- season ----------
+function setSeason(w, save) {
+  winter = w; document.body.classList.toggle("winter", w);
+  $("sWinter").setAttribute("aria-pressed", w); $("sAll").setAttribute("aria-pressed", !w);
+  $("wbox").innerHTML = w
+    ? `<p><b>Winter mode.</b> The city switches its ~1,800 fountains off from late October to around April, outskirts first and the 1st district last. Ranked by your best odds:</p>
+       <p><span class="chip c-best">Best winter bet</span> the old-style metal hydrants with a push lever (Trinkhydrant). They sit on frost-proof fire hydrants. <span class="chip c-maybe">Maybe on</span> lever fountains. Running taps and the tall mobile Brunnhilden are hidden.</p>
+       <p>Not guaranteed, so tap <b>Dry</b> if one's off and the next one moves up. Backup: any tap in a café, station toilet or public WC is the same spring water.</p>`
+    : `<p><b>All fountains.</b> Every drinking fountain in the city's list, nearest first. Most are off roughly November to March. Switch to <b>Winter</b> to rank by the ones most likely still running.</p>`;
+  if (save) try { localStorage.setItem("ww-season", w ? "winter" : "all"); } catch {}
+  if (fountains) { drawDots(); lastIds = ""; update(); }
+}
+$("sWinter").onclick = () => setSeason(true, true);
+$("sAll").onclick = () => setSeason(false, true);
+setSeason(winter, false);
 
-  // Skip the start screen if location was already allowed
-  if (navigator.permissions && navigator.permissions.query) {
-    navigator.permissions.query({ name: "geolocation" }).then(p => { if (p.state === "granted") start(); }).catch(() => {});
-  }
+// ---------- location ----------
+function status(t, live) { $("status").innerHTML = `<i></i>${esc(t)}`; $("status").classList.toggle("live", !!live); }
+function setMe(lat, lon, acc) {
+  me = {lat, lon, acc};
+  $("start").classList.add("hidden"); initMap();
+  status(manual ? "Picked on map · tap to move" : `Live · ±${Math.round(acc)} m`, !manual);
+  if (!fountains) dataP.then(() => { drawDots(); update(); }).catch(() => { $("list").innerHTML = '<div class="winterbox">Couldn\'t load the fountain data. Check your connection and reload.</div>'; });
+  else update();
+}
+function start() {
+  manual = false; $("err").classList.add("hidden");
+  if (!("geolocation" in navigator)) return fail("This browser can't share your location.");
+  $("go").textContent = "Getting your location…";
+  watchId = navigator.geolocation.watchPosition(p => setMe(p.coords.latitude, p.coords.longitude, p.coords.accuracy), e => {
+    if (e.code === 1) fail("Location is blocked. Allow it for this site in your browser settings and tap again, or pick your spot on the map.");
+    else if (!me) fail("Couldn't get a GPS fix. Make sure location is on, or pick your spot on the map.");
+    else status("GPS signal lost", false);
+  }, {enableHighAccuracy: true, maximumAge: 5000, timeout: 20000});
+}
+function fail(msg) {
+  $("start").classList.remove("hidden"); $("go").textContent = "Try again";
+  $("err").textContent = msg; $("err").classList.remove("hidden");
+  if (watchId != null) { navigator.geolocation.clearWatch(watchId); watchId = null; }
+}
+$("go").onclick = start;
+$("manual").onclick = () => {
+  manual = true; if (watchId != null) { navigator.geolocation.clearWatch(watchId); watchId = null; }
+  const c = map ? map.getCenter() : {lat: 48.2082, lng: 16.3738}; setMe(c.lat, c.lng, 0);
+};
+if (navigator.permissions && navigator.permissions.query)
+  navigator.permissions.query({name: "geolocation"}).then(p => { if (p.state === "granted") start(); }).catch(() => {});
 
-  // ---------- compass ----------
-  function onOrient(e) {
-    let h = null;
-    if (typeof e.webkitCompassHeading === "number") h = e.webkitCompassHeading;   // iOS
-    else if (e.absolute && typeof e.alpha === "number") h = 360 - e.alpha;      // Android
-    if (h == null) return;
-    const sa = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
-    heading = (h + sa + 360) % 360;
-    rotateArrows();
-  }
-  $("compass").addEventListener("click", async () => {
-    if (compassOn) {
-      compassOn = false; $("compass").classList.remove("on"); $("compass").textContent = "Point arrows with phone";
-      rotateArrows(); return;
+// ---------- compass ----------
+const ticks = []; for (let a = 0; a < 360; a += 30) { const r1 = a % 90 ? 40 : 37, x = Math.sin(rad(a)), y = -Math.cos(rad(a));
+  ticks.push(`<line x1="${50 + x * r1}" y1="${50 + y * r1}" x2="${50 + x * 44}" y2="${50 + y * 44}"/>`); }
+$("ticks").innerHTML = ticks.join("");
+function onOrient(e) {
+  let h = null;
+  if (typeof e.webkitCompassHeading === "number") h = e.webkitCompassHeading;
+  else if (e.absolute && typeof e.alpha === "number") h = 360 - e.alpha;
+  if (h == null) return;
+  const sa = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
+  heading = (h + sa + 360) % 360; rotate();
+}
+$("compass").onclick = async () => {
+  const b = $("compass");
+  if (compassOn) { compassOn = false; b.classList.remove("on"); b.textContent = "Point arrows with phone"; rotate(); return; }
+  try {
+    if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
+      if (await DeviceOrientationEvent.requestPermission() !== "granted") throw 0;
     }
-    try {
-      if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
-        const r = await DeviceOrientationEvent.requestPermission();
-        if (r !== "granted") throw new Error("denied");
-      }
-      window.addEventListener("deviceorientationabsolute", onOrient, true);
-      window.addEventListener("deviceorientation", onOrient, true);
-      compassOn = true; $("compass").classList.add("on"); $("compass").textContent = "Compass on";
-      setTimeout(() => { if (compassOn && heading == null) $("compass").textContent = "No compass on this device"; }, 2500);
-    } catch { $("compass").textContent = "Compass not allowed"; }
-  });
-  $("recenter").addEventListener("click", () => { selected = -1; render(); fitAll(); });
-})();
+    addEventListener("deviceorientationabsolute", onOrient, true); addEventListener("deviceorientation", onOrient, true);
+    compassOn = true; b.classList.add("on"); b.textContent = "Compass on";
+    setTimeout(() => { if (compassOn && heading == null) b.textContent = "No compass on this device"; }, 2500);
+  } catch { b.textContent = "Compass not allowed"; }
+};
+$("recenter").onclick = () => { selected = 0; render(); drawMap(false); fitTo(-1); };
+}
 </script>
 </body>
 </html>
